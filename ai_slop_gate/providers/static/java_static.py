@@ -131,24 +131,22 @@ class StaticJavaProvider(BaseProvider):
         lines_no_comments = code_no_comments.split('\n')
 
         # Various checks
-        obs.extend(self._check_dangerous_methods(code_no_comments, lines, filename))
-        obs.extend(self._check_sql_injection(code_no_comments, lines, filename))
-        obs.extend(self._check_serialization(code_no_comments, lines, filename))
+        obs.extend(self._check_dangerous_methods(code_no_comments, lines_no_comments, filename))
+        obs.extend(self._check_sql_injection(code_no_comments, lines_no_comments, filename))
+        obs.extend(self._check_serialization(code_no_comments, lines_no_comments, filename))
         obs.extend(self._check_credentials(code, lines, filename))
-        obs.extend(self._check_weak_crypto(code_no_comments, lines, filename))
-        obs.extend(self._check_path_traversal(code_no_comments, lines, filename))
-        obs.extend(self._check_xxe(code_no_comments, lines, filename))
+        obs.extend(self._check_weak_crypto(code_no_comments, lines_no_comments, filename))
+        obs.extend(self._check_path_traversal(code_no_comments, lines_no_comments, filename))
+        obs.extend(self._check_xxe(code_no_comments, lines_no_comments, filename))
         obs.extend(self._check_todos(code, lines, filename))
 
         return obs
 
     def _remove_comments(self, code: str) -> str:
         """Remove Java comments (// and /* */)"""
-        # Remove single-line comments
-        code = re.sub(r'//.*?$', '', code, flags=re.MULTILINE)
-        # Remove multi-line comments
-        code = re.sub(r'/\*.*?\*/', '', code, flags=re.DOTALL)
-        return code
+        # Strings match first so "http://..." survives; newlines are kept so line numbers still match
+        pattern = r'''("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|//[^\n]*|/\*.*?\*/'''
+        return re.sub(pattern, lambda m: m[1] or '\n' * m[0].count('\n'), code, flags=re.DOTALL)
 
     def _check_dangerous_methods(self, code: str, lines: List[str], filename: str) -> List:
         """Check for dangerous Java methods"""
